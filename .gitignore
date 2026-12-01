@@ -1,0 +1,54 @@
+# ============================================================
+# KalkeJersey — version-control exclusions
+# ============================================================
+
+# --- Secrets / credentials (NEVER commit) ---
+config/paystack_cred.php
+config/*_cred.php
+config/*.local.php
+.env
+.env.*
+*.pem
+*.key
+
+# --- Database dumps & backups ---
+*.sql
+*.sql.gz
+*.dump
+*.bak
+backups/
+backup/
+
+# --- Logs & runtime output ---
+*.log
+logs/
+storage/logs/
+storage/uploads/
+error_log
+
+# --- Temporary files ---
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# --- OS files ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+._*
+
+# --- IDE / editor files ---
+.idea/
+.vscode/
+*.iml
+*.sublime-project
+*.sublime-workspace
+.project
+.settings/
+
+# --- Dependencies (if ever introduced) ---
+/vendor/
+/node_modules/

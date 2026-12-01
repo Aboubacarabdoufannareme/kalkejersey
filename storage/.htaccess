@@ -1,0 +1,2 @@
+# Deny all HTTP access to the storage directory (Apache 2.4).
+Require all denied
