@@ -148,3 +148,19 @@ database/    CLI migrations, admin creation, backup tooling
 docs/        PAYSTACK_INTEGRATION.md
 storage/     CLI test suites (.htaccess denies web access)
 ```
+
+## First-time deploy after git clone
+1. `cp config/database_cred.example.php config/database_cred.php` and fill in real DB creds
+2. `cd database && php create_admin.php` (creates initial admin)
+3. Run all migrations in order:
+   php create_custom_requests_table.php
+   php migrate_refunds_schema.php
+   php migrate_inventory_schema.php
+   php migrate_quotes_notifications.php
+   php migrate_guest_quote_tokens.php
+   php migrate_admin_management.php
+   php migrate_paystack.php
+   php migrate_paystack_attempts.php
+   php migrate_paystack_attempt_review.php
+   php migrate_admin_activity_nullable.php
+   php migrate_l5_indexes.php
