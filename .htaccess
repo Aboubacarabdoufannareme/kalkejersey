@@ -1,0 +1,45 @@
+# ============================================================
+# KalkeJersey — project root .htaccess
+#
+# The whole project lives under public_html on shared hosting.
+# Only the contents of public/ are meant to be reachable. Private
+# directories (app, config, database, docs, storage) carry their
+# own deny-all .htaccess files; this file adds:
+#   - directory-listing protection for the whole tree
+#   - blocking of sensitive file types anywhere in the project
+#   - a rewrite-level deny of the private directories as a
+#     second layer of defence
+#
+# PHP filesystem includes are unaffected — .htaccess only governs
+# direct HTTP requests.
+# ============================================================
+
+# No directory listing anywhere in the project.
+Options -Indexes
+
+# Defence in depth: refuse HTTP requests for the private directories
+# even if a per-directory .htaccess is ever lost or overridden.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(app|config|database|docs|storage)(/|$) - [F,L]
+    # Deny the .git directory and everything inside it — FilesMatch
+    # only sees basenames, so directory contents need a rewrite rule.
+    RewriteRule (^|/)\.git(/|$) - [F,L]
+</IfModule>
+
+# Block sensitive file types project-wide (env files — including
+# names like backup.env — dumps, logs, backups, docs, credentials,
+# archives, OS/IDE noise). Legitimate public assets (.php, .css,
+# .js, .jpg, .png, .webp) are untouched.
+#   \.env(\.|$) matches: .env, .env.local, .env.production,
+#   backup.env, config.env.yml — any basename containing ".env"
+#   followed by a dot or end-of-name.
+<FilesMatch "(\.env(\.|$)|\.sql(\.[a-z0-9]+)?$|\.log$|\.bak$|\.md$|\.bat$|\.sh$|\.pem$|\.key$|\.ini$|\.dist$|\.git)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

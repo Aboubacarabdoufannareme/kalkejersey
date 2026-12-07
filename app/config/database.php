@@ -10,36 +10,13 @@ class Database
 
     public function connect(): PDO
     {
-        // Production must be explicitly declared via APP_ENV and provide
-        // every DB_* variable. Never infer production from missing values:
-        // without APP_ENV=production we are in local development and use
-        // the XAMPP fallbacks below.
-        if (getenv('APP_ENV') === 'production') {
-            foreach (['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS'] as $var) {
-                $value = getenv($var);
-
-                if ($value === false || $value === '') {
-                    error_log("KalkeJersey: required environment variable {$var} is not set.");
-
-                    throw new RuntimeException(
-                        "Database connection failed."
-                    );
-                }
-            }
-        }
-
-        // Environment variables override the local development defaults.
-        $host = getenv('DB_HOST') ?: $this->host;
-        $name = getenv('DB_NAME') ?: $this->database;
-        $user = getenv('DB_USER') ?: $this->username;
-        $pass = getenv('DB_PASS');
-        $pass = $pass === false ? $this->password : $pass;
+        $config = $this->resolveConfig();
 
         try {
             $connection = new PDO(
-                "mysql:host={$host};dbname={$name};charset=utf8mb4",
-                $user,
-                $pass
+                "mysql:host={$config['host']};dbname={$config['name']};charset=utf8mb4",
+                $config['user'],
+                $config['pass']
             );
 
             $connection->setAttribute(
@@ -60,5 +37,71 @@ class Database
                 "Database connection failed."
             );
         }
+    }
+
+    // Resolve DB credentials. Per-setting precedence:
+    //   1. DB_* environment variable (non-empty)
+    //   2. config/database_cred.php 'host'/'name'/'user'/'pass' entry
+    //   3. XAMPP local-development defaults (non-production only)
+    //
+    // When APP_ENV=production every setting must resolve to a
+    // non-empty value — there is no silent fallback to the local
+    // defaults. Credential values are never logged or included in
+    // exception messages.
+    private function resolveConfig(): array
+    {
+        $production = getenv('APP_ENV') === 'production';
+
+        $file = [];
+        $credFile = dirname(__DIR__, 2) . '/config/database_cred.php';
+        if (is_file($credFile)) {
+            $loaded = require $credFile;
+            if (is_array($loaded)) {
+                $file = $loaded;
+            }
+        }
+
+        $pick = function (string $env, string $key) use ($file) {
+            $envValue = getenv($env);
+            if ($envValue !== false && $envValue !== '') {
+                return $envValue;
+            }
+            $fileValue = $file[$key] ?? null;
+            if (is_string($fileValue) && $fileValue !== '') {
+                return $fileValue;
+            }
+            return null;
+        };
+
+        $host = $pick('DB_HOST', 'host');
+        $name = $pick('DB_NAME', 'name');
+        $user = $pick('DB_USER', 'user');
+        $pass = $pick('DB_PASS', 'pass');
+
+        if ($production) {
+            foreach ([
+                'DB_HOST' => $host,
+                'DB_NAME' => $name,
+                'DB_USER' => $user,
+                'DB_PASS' => $pass,
+            ] as $var => $value) {
+                if ($value === null) {
+                    error_log(
+                        "KalkeJersey: required database setting {$var} is not configured."
+                    );
+
+                    throw new RuntimeException(
+                        "Database connection failed."
+                    );
+                }
+            }
+        }
+
+        return [
+            'host' => $host ?? $this->host,
+            'name' => $name ?? $this->database,
+            'user' => $user ?? $this->username,
+            'pass' => $pass ?? $this->password,
+        ];
     }
 }

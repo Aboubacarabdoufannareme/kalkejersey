@@ -84,7 +84,7 @@ $pays = $pdo->query("SELECT * FROM kj_payments WHERE order_id={$orderIdA}")->fet
 check('exactly one payment for order A', count($pays) === 1);
 $p = $pays[0] ?? null;
 check('payment A: pending status', $p && $p['payment_status'] === 'pending');
-check('payment A: amount == order total', $p && bccomp($p['amount'], $orderA['total_amount'], 2) === 0);
+check('payment A: amount == order total', $p && Money::compare($p['amount'], $orderA['total_amount']) === 0);
 check('payment A: currency GHS', $p && $p['currency'] === 'GHS');
 check('payment A: valid method, no fake reference',
     $p && in_array($p['payment_method'], ['momo', 'card', 'bank_transfer', 'cash_on_delivery', 'other'], true)

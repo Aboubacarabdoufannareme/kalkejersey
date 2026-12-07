@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../services/Money.php';
+
 // Refund management. Manual workflow: admins initiate a refund
 // (pending), mark it processing while the money moves through the
 // provider, then confirm completion or failure. No provider API is
@@ -10,7 +12,7 @@
 //  - only 'successful' payments can be refunded
 //  - refund amount can never exceed the remaining refundable amount
 //  - payment + refund rows are locked during processing
-//  - decimal-safe math via bccomp/bcsub
+//  - decimal-safe math via Money (integer minor units)
 //  - immutable history: refunds are never edited or deleted
 class AdminRefund
 {
@@ -76,8 +78,8 @@ class AdminRefund
         $sum->execute([':pid' => $paymentId]);
         $reserved = (string) $sum->fetchColumn();
 
-        $remaining = bcsub((string) $payment['amount'], $reserved, 2);
-        return bccomp($remaining, '0', 2) < 0 ? '0.00' : $remaining;
+        $remaining = Money::sub((string) $payment['amount'], $reserved);
+        return Money::compare($remaining, '0') < 0 ? '0.00' : $remaining;
     }
 
     // Initiate a refund. Returns [success, message, refundId].
@@ -87,7 +89,7 @@ class AdminRefund
         if ($reason === '') {
             return [false, 'A refund reason is required.', null];
         }
-        if (!preg_match('/^\d+(\.\d{1,2})?$/', $amount) || bccomp($amount, '0', 2) <= 0) {
+        if (!preg_match('/^\d+(\.\d{1,2})?$/', $amount) || Money::compare($amount, '0') <= 0) {
             return [false, 'Refund amount must be greater than zero.', null];
         }
 
@@ -115,9 +117,9 @@ class AdminRefund
             ");
             $sum->execute([':pid' => $paymentId]);
             $reserved = (string) $sum->fetchColumn();
-            $remaining = bcsub((string) $payment['amount'], $reserved, 2);
+            $remaining = Money::sub((string) $payment['amount'], $reserved);
 
-            if (bccomp($amount, $remaining, 2) > 0) {
+            if (Money::compare($amount, $remaining) > 0) {
                 $this->connection->rollBack();
                 return [false, 'Refund exceeds the refundable amount (GHS ' . $remaining . ' remaining).', null];
             }
@@ -225,7 +227,7 @@ class AdminRefund
         $sum->execute([':pid' => $paymentId]);
         $refunded = (string) $sum->fetchColumn();
 
-        $full = bccomp($refunded, (string) $payment['amount'], 2) >= 0;
+        $full = Money::compare($refunded, (string) $payment['amount']) >= 0;
         if (!$full) {
             return; // partial refund — payment stays successful
         }

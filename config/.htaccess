@@ -1,0 +1,10 @@
+# Deny all direct HTTP access to this directory.
+# PHP filesystem includes (require/include via __DIR__) are unaffected.
+# Apache 2.4 syntax first, Apache 2.2 / older LiteSpeed fallback second.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../services/Money.php';
+
 // Read-only queries for the admin order list.
 // Every method uses prepared statements; filter values are validated
 // against the real ENUM definitions before reaching the database.
@@ -726,14 +728,14 @@ class AdminOrder
             }
 
             // The payment must cover the full order total — partial
-            // payments are not supported. bccomp compares the
-            // DECIMAL(12,2) values exactly at scale 2, avoiding
-            // floating-point equality issues. On mismatch the payment
-            // stays pending and nothing else is touched.
-            if (bccomp(
+            // payments are not supported. Money::compare converts
+            // both DECIMAL(12,2) values to integer cents for an
+            // exact comparison, avoiding floating-point equality
+            // issues. On mismatch the payment stays pending and
+            // nothing else is touched.
+            if (Money::compare(
                 (string) $payment['amount'],
-                (string) $order['total_amount'],
-                2
+                (string) $order['total_amount']
             ) !== 0) {
                 $this->connection->rollBack();
 

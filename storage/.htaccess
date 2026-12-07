@@ -1,2 +1,11 @@
-# Deny all HTTP access to the storage directory (Apache 2.4).
-Require all denied
+# Deny all direct HTTP access to the storage directory.
+# Contains CLI test suites and helpers — never web-reachable.
+# PHP filesystem includes are unaffected.
+# Apache 2.4 syntax first, Apache 2.2 / older LiteSpeed fallback second.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

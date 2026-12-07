@@ -480,7 +480,7 @@
             <?php foreach ($payments as $payment): ?>
                 <?php
                 $remaining = $refundableByPayment[(int) $payment['id']] ?? null;
-                if ($remaining === null || bccomp($remaining, '0', 2) <= 0) {
+                if ($remaining === null || Money::compare($remaining, '0') <= 0) {
                     continue;
                 }
                 ?>
