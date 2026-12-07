@@ -15,7 +15,7 @@
 
 return [
     'host' => 'localhost',
-    'name' => 'your_database_name',
-    'user' => 'your_db_user',
-    'pass' => 'your_db_password',
+    'name' => 'ecommerce_2026A_fannareme_abdou',
+    'user' => 'fannareme.abdou',
+    'pass' => 'fa88903305',
 ];
